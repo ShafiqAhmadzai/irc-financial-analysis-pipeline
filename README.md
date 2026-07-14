@@ -13,8 +13,9 @@ I previously worked as a Finance Officer at an international NGO in Kabul, acros
 - Merges all seven fiscal years (FY2019–FY2025) into a single dataset using `pandas`, computing derived metrics: operating margin %, program services ratio, and months of cash coverage.
 - Outputs the merged dataset as CSV and Excel.
 
-`IRC_Financial_Dashboard_Interactive.html`:
+`index.html`:
 - An interactive dashboard (Chart.js) built from the merged dataset — year-toggle filtering across all trend charts, plus a side-by-side comparison ledger for any two fiscal years.
+- **[Live version](https://shafiqahmadzai.github.io/irc-financial-analysis-pipeline/)**
 
 ## Files
 
@@ -23,7 +24,7 @@ I previously worked as a Finance Officer at an international NGO in Kabul, acros
 | `irc_data_pipeline.py` | Extraction + merge pipeline (Python) |
 | `irc_financials_fy2019_fy2025.csv` | Merged dataset (CSV) |
 | `irc_financials_fy2019_fy2025.xlsx` | Merged dataset (Excel) |
-| `IRC_Financial_Dashboard_Interactive.html` | Interactive dashboard (open directly in a browser) |
+| `index.html` | Interactive dashboard — [live here](https://shafiqahmadzai.github.io/irc-financial-analysis-pipeline/) |
 
 ## Data source
 
