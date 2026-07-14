@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IRC Financial Dispatch — FY2019–FY2025 (Interactive)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#10151A; --panel:#182129; --panel-2:#1D2830; --border:#28353F;
+    --text:#ECEEE7; --text-dim:#8D98A0; --text-faint:#5C6870;
+    --amber:#E4A23A; --crisis:#C1502E; --teal:#4FA79A;
+    --serif:'IBM Plex Serif', Georgia, serif;
+    --sans:'IBM Plex Sans', -apple-system, sans-serif;
+    --mono:'IBM Plex Mono', 'Courier New', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; background:var(--bg); color:var(--text); font-family:var(--sans); line-height:1.5; }
+  ::selection{background:var(--amber); color:#10151A;}
+  a{color:var(--amber);}
+  button{font-family:inherit;}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 32px 80px;}
+
+  header.masthead{
+    border-bottom:1px solid var(--border); padding:28px 0 20px;
+    display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px;
+  }
+  .masthead-left .kicker{
+    font-family:var(--mono); font-size:11px; letter-spacing:.14em; color:var(--amber);
+    text-transform:uppercase; margin-bottom:6px;
+  }
+  .masthead-left h1{ font-family:var(--serif); font-weight:700; font-size:28px; margin:0; letter-spacing:-.01em; }
+  .masthead-right{ font-family:var(--mono); font-size:11px; color:var(--text-faint); text-align:right; }
+  .masthead-right .status{color:var(--teal);}
+
+  /* ---------- Year filter deck ---------- */
+  .filter-deck{
+    margin:28px 0 8px; padding:18px 22px; background:var(--panel);
+    border:1px solid var(--border); border-radius:2px;
+    display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+  }
+  .filter-label{
+    font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--text-faint); white-space:nowrap;
+  }
+  .chip-row{ display:flex; gap:8px; flex-wrap:wrap; }
+  .chip{
+    font-family:var(--mono); font-size:12px; padding:6px 12px; border-radius:2px;
+    border:1px solid var(--border); background:var(--panel-2); color:var(--text-dim);
+    cursor:pointer; transition:all .12s ease; user-select:none;
+  }
+  .chip:hover{ border-color:var(--teal); color:var(--text); }
+  .chip.active{ background:var(--teal); border-color:var(--teal); color:#10151A; font-weight:600; }
+  .chip-reset{
+    font-family:var(--mono); font-size:11px; color:var(--text-faint); background:none;
+    border:none; cursor:pointer; text-decoration:underline; margin-left:auto;
+  }
+  .chip-reset:hover{ color:var(--amber); }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    display:grid; grid-template-columns:1.15fr 1fr; gap:48px;
+    padding:44px 0 48px; border-bottom:1px solid var(--border); align-items:center;
+  }
+  @media (max-width:860px){ .hero{grid-template-columns:1fr; padding:32px 0;} }
+  .hero-eyebrow{
+    font-family:var(--mono); font-size:11px; letter-spacing:.12em; color:var(--text-dim);
+    text-transform:uppercase; margin-bottom:14px;
+  }
+  .hero h2{ font-family:var(--serif); font-size:38px; line-height:1.14; margin:0 0 18px; font-weight:600; letter-spacing:-.015em; }
+  .hero h2 em{ font-style:italic; color:var(--amber); }
+  .hero p{ color:var(--text-dim); font-size:15px; max-width:46ch; margin:0; }
+  .flare-card{ background:var(--panel); border:1px solid var(--border); border-radius:2px; padding:26px 26px 18px; position:relative; }
+  .flare-card::before{ content:''; position:absolute; top:0; left:0; width:3px; height:100%; background:var(--crisis); }
+  .flare-label{ font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--text-faint); margin-bottom:10px; }
+  .flare-num{ font-family:var(--serif); font-size:52px; font-weight:700; color:var(--crisis); line-height:1; letter-spacing:-.02em; }
+  .flare-sub{ font-family:var(--mono); font-size:12px; color:var(--text-dim); margin-top:10px; }
+  .flare-chart-mini{ height:64px; margin-top:14px; }
+
+  /* ---------- KPI strip ---------- */
+  .kpi-strip{ display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--border); border:1px solid var(--border); margin:40px 0; }
+  @media (max-width:760px){ .kpi-strip{grid-template-columns:repeat(2,1fr);} }
+  .kpi{ background:var(--panel); padding:22px 20px; }
+  .kpi .k-label{ font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-faint); margin-bottom:10px; }
+  .kpi .k-val{ font-family:var(--serif); font-size:26px; font-weight:600; color:var(--text); }
+  .kpi .k-delta{ font-family:var(--mono); font-size:11px; margin-top:6px; }
+  .k-delta.up{ color:var(--teal); } .k-delta.down{ color:var(--crisis); } .k-delta.flat{ color:var(--text-faint); }
+
+  /* ---------- Sections ---------- */
+  .section{ margin:56px 0; }
+  .section-head{ display:flex; align-items:baseline; gap:14px; margin-bottom:20px; border-bottom:1px solid var(--border); padding-bottom:12px; }
+  .section-num{ font-family:var(--mono); font-size:11px; color:var(--amber); }
+  .section-head h3{ font-family:var(--serif); font-size:20px; font-weight:600; margin:0; color:var(--text); }
+  .section-note{ font-family:var(--sans); font-size:13px; color:var(--text-dim); margin:-8px 0 20px; max-width:70ch; }
+  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:2px; padding:24px; }
+  .grid-2{ display:grid; grid-template-columns:1.4fr 1fr; gap:20px; }
+  @media (max-width:860px){ .grid-2{grid-template-columns:1fr;} }
+  .panel-title{ font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-dim); margin-bottom:16px; }
+  .chart-box{ position:relative; height:300px; }
+  .legend-row{ display:flex; gap:18px; flex-wrap:wrap; margin-top:14px; font-family:var(--mono); font-size:11px; color:var(--text-dim); }
+  .legend-row span{ display:inline-flex; align-items:center; gap:6px; }
+  .dot{width:8px; height:8px; border-radius:50%; display:inline-block;}
+  .empty-state{
+    font-family:var(--mono); font-size:12px; color:var(--text-faint); text-align:center;
+    padding:60px 0;
+  }
+
+  /* ---------- Compare ledger ---------- */
+  .compare-controls{ display:flex; align-items:center; gap:20px; flex-wrap:wrap; margin-bottom:22px; }
+  .compare-select-group{ display:flex; align-items:center; gap:10px; }
+  .compare-select-group label{ font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-faint); }
+  select{
+    font-family:var(--mono); font-size:13px; background:var(--panel-2); color:var(--text);
+    border:1px solid var(--border); border-radius:2px; padding:8px 10px;
+  }
+  select.year-a{ border-left:3px solid var(--teal); }
+  select.year-b{ border-left:3px solid var(--amber); }
+  .vs-mark{ font-family:var(--serif); font-style:italic; color:var(--text-faint); font-size:15px; }
+
+  .ledger{ background:var(--panel); border:1px solid var(--border); border-radius:2px; overflow:hidden; }
+  .ledger-row{
+    display:grid; grid-template-columns:1.3fr 1fr 1fr 1fr; align-items:center;
+    padding:14px 22px; border-bottom:1px solid var(--border);
+  }
+  .ledger-row:last-child{ border-bottom:none; }
+  .ledger-row.head{ background:var(--panel-2); }
+  .ledger-metric{ font-family:var(--sans); font-size:13px; color:var(--text-dim); }
+  .ledger-row.head .ledger-metric{ font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-faint); }
+  .ledger-val{ font-family:var(--mono); font-size:14px; color:var(--text); text-align:right; padding-right:18px; }
+  .ledger-row.head .ledger-val{ font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-faint); }
+  .ledger-val.a{ border-right:2px solid var(--teal); }
+  .ledger-val.b{ border-right:2px solid var(--amber); }
+  .ledger-delta{ font-family:var(--mono); font-size:14px; text-align:right; font-weight:600; }
+  .ledger-delta.up{ color:var(--teal); } .ledger-delta.down{ color:var(--crisis); } .ledger-delta.flat{ color:var(--text-faint); }
+
+  /* ---------- Field notes ---------- */
+  .notes-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+  @media (max-width:1020px){ .notes-grid{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:640px){ .notes-grid{grid-template-columns:1fr;} }
+  .note-card{ background:var(--panel-2); border:1px solid var(--border); padding:18px 20px; border-left:2px solid var(--teal); }
+  .note-card.warn{ border-left-color:var(--amber); }
+  .note-card.crisis{ border-left-color:var(--crisis); }
+  .note-card .n-tag{ font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-faint); margin-bottom:8px; }
+  .note-card p{ margin:0; font-size:13.5px; color:var(--text-dim); }
+
+  footer{
+    margin-top:60px; padding-top:20px; border-top:1px solid var(--border);
+    font-family:var(--mono); font-size:11px; color:var(--text-faint);
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="masthead-left">
+      <div class="kicker">Financial Field Report — Interactive Edition</div>
+      <h1>International Rescue Committee</h1>
+    </div>
+    <div class="masthead-right">
+      FY2019 &middot; FY2020 &middot; FY2021 &middot; FY2022 &middot; FY2023 &middot; FY2024 &middot; FY2025<br>
+      <span class="status">●</span> Source: KPMG-audited consolidated statements
+    </div>
+  </header>
+
+  <div class="filter-deck">
+    <span class="filter-label">Years in trend charts</span>
+    <div class="chip-row" id="yearChips"></div>
+    <button class="chip-reset" id="resetChips">reset to all</button>
+  </div>
+
+  <section class="hero">
+    <div>
+      <div class="hero-eyebrow">Seven fiscal years, one funding shock</div>
+      <h2>Revenue nearly doubled since FY2019 — then <em>federal cuts</em> erased $214M in a single year.</h2>
+      <p>Toggle years above to rebuild every trend chart below on the fly, or jump to the comparison ledger to put any two years side by side.</p>
+    </div>
+    <div class="flare-card">
+      <div class="flare-label">FY2025 vs FY2024 &middot; Operating Revenue</div>
+      <div class="flare-num">−13.5%</div>
+      <div class="flare-sub">$1,580.0M → $1,366.1M &middot; driven by a 20.5% drop in grants &amp; contracts</div>
+      <div class="flare-chart-mini"><canvas id="flareChart"></canvas></div>
+    </div>
+  </section>
+
+  <div class="kpi-strip" id="kpiStrip"></div>
+
+  <section class="section">
+    <div class="section-head"><span class="section-num">01</span><h3>Revenue &amp; Expense Trajectory</h3></div>
+    <div class="section-note">Filtered to the years selected above. FY2023 was the deepest deficit year in the set; FY2025's expense cuts outran its revenue decline.</div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">Total Operating Revenue vs. Expense ($M)</div>
+        <div class="chart-box"><canvas id="revExpChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Operating Margin</div>
+        <div class="chart-box"><canvas id="marginChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="section-num">02</span><h3>Where the Money Comes From, Where It Goes</h3></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">Revenue Mix by Source</div>
+        <div class="chart-box"><canvas id="mixChart"></canvas></div>
+        <div class="legend-row">
+          <span><i class="dot" style="background:#4FA79A"></i>Grants &amp; contracts</span>
+          <span><i class="dot" style="background:#E4A23A"></i>Contributions</span>
+          <span><i class="dot" style="background:#5C6870"></i>Other</span>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Program vs. Supporting Services (% of expense)</div>
+        <div class="chart-box"><canvas id="progChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="section-num">03</span><h3>Balance Sheet &amp; Liquidity</h3></div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">Cash on Hand vs. Total Net Assets ($M)</div>
+        <div class="chart-box"><canvas id="cashChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Months of Operating Expense Covered by Cash</div>
+        <div class="chart-box"><canvas id="monthsChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="section-num">04</span><h3>Compare Any Two Years</h3></div>
+    <div class="section-note">Pick two fiscal years for a line-by-line comparison — independent of the filter above.</div>
+    <div class="panel">
+      <div class="compare-controls">
+        <div class="compare-select-group">
+          <label>Year A</label>
+          <select class="year-a" id="yearA"></select>
+        </div>
+        <span class="vs-mark">vs.</span>
+        <div class="compare-select-group">
+          <label>Year B</label>
+          <select class="year-b" id="yearB"></select>
+        </div>
+      </div>
+      <div class="ledger" id="ledger"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="section-num">05</span><h3>Field Notes</h3></div>
+    <div class="notes-grid">
+      <div class="note-card crisis">
+        <div class="n-tag">Widest margin swing</div>
+        <p>FY2022 posted the strongest operating margin of the seven years (+8.1%), just before FY2023 swung to the deepest deficit in the set (−8.7%) — a 16.8-point reversal in a single year.</p>
+      </div>
+      <div class="note-card">
+        <div class="n-tag">Expense discipline</div>
+        <p>FY2025 operating expenses were cut ~$290M year-over-year — more than the $214M revenue decline — while the program-services ratio held at 85.8%.</p>
+      </div>
+      <div class="note-card">
+        <div class="n-tag">New liquidity buffer</div>
+        <p>FY2025 cash on hand jumped from $172.9M to $264.5M, the largest single-year cash build in the series.</p>
+      </div>
+      <div class="note-card warn">
+        <div class="n-tag">Comparability caveat</div>
+        <p>IRC adopted new lease accounting (ASC 842) effective October 1, 2022 (FY2023), adding ~$125–142M of right-of-use assets/liabilities from FY2023 onward.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Source: IRC Consolidated Financial Statements, FY2019–FY2025 filings (KPMG LLP, audited) — extracted via <code>irc_data_pipeline.py</code></span>
+    <span>All seven fiscal years included — no comparability gaps</span>
+  </footer>
+
+</div>
+
+<script>
+Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+Chart.defaults.color = '#8D98A0';
+Chart.defaults.borderColor = '#28353F';
+
+const AMBER = '#E4A23A', TEAL='#4FA79A', CRISIS='#C1502E', GREY='#5C6870';
+
+// ---- full merged dataset, from irc_financials_fy2019_fy2025.csv ----
+const DATA = [
+  {year:'FY2019', revenue:796481,  expense:785336,  grants:566061,  contrib:174707, programExp:678980,  cash:132197, netAssets:229748},
+  {year:'FY2020', revenue:825572,  expense:808263,  grants:581783,  contrib:184349, programExp:706718,  cash:187239, netAssets:245790},
+  {year:'FY2021', revenue:979512,  expense:939702,  grants:686574,  contrib:219474, programExp:818889,  cash:231507, netAssets:310674},
+  {year:'FY2022', revenue:1405236, expense:1291435, grants:876781,  contrib:425065, programExp:1124684, cash:273609, netAssets:384295},
+  {year:'FY2023', revenue:1362967, expense:1481483, grants:990171,  contrib:251916, programExp:1281715, cash:226258, netAssets:298402},
+  {year:'FY2024', revenue:1579999, expense:1619662, grants:1154584, contrib:293922, programExp:1402010, cash:172852, netAssets:281606},
+  {year:'FY2025', revenue:1366052, expense:1329749, grants:917848,  contrib:331578, programExp:1141420, cash:264468, netAssets:328745},
+];
+DATA.forEach(d=>{
+  d.otherRev = d.revenue - d.grants - d.contrib;
+  d.margin = (d.revenue - d.expense) / d.revenue * 100;
+  d.progPct = d.programExp / d.expense * 100;
+  d.suppPct = 100 - d.progPct;
+  d.monthsCash = d.cash / (d.expense/12);
+});
+const ALL_YEARS = DATA.map(d=>d.year);
+let activeYears = new Set(ALL_YEARS);
+
+const toM = n => Math.round(n/1000);
+
+// ---------------- KPI strip (static, full-range) ----------------
+const kpis = [
+  {label:'Revenue CAGR, FY19–FY25', val:'+9.4%/yr', delta:'peak: $1,580.0M in FY24', cls:'up'},
+  {label:'Operating Margin, FY2025', val:'+2.7%', delta:'range: −8.7% (FY23) to +8.1% (FY22)', cls:'flat'},
+  {label:'Total Net Assets, FY2025', val:'$328.7M', delta:'+16.7% vs FY2024', cls:'up'},
+  {label:'Program Services Ratio, FY2025', val:'85.8%', delta:'held 85.8–87.4% every year since FY19', cls:'flat'},
+];
+document.getElementById('kpiStrip').innerHTML = kpis.map(k=>`
+  <div class="kpi">
+    <div class="k-label">${k.label}</div>
+    <div class="k-val">${k.val}</div>
+    <div class="k-delta ${k.cls}">${k.delta}</div>
+  </div>`).join('');
+
+// ---------------- Year filter chips ----------------
+const chipsEl = document.getElementById('yearChips');
+function renderChips(){
+  chipsEl.innerHTML = ALL_YEARS.map(y=>`<button class="chip ${activeYears.has(y)?'active':''}" data-year="${y}">${y}</button>`).join('');
+}
+renderChips();
+chipsEl.addEventListener('click', e=>{
+  const btn = e.target.closest('.chip');
+  if(!btn) return;
+  const y = btn.dataset.year;
+  if(activeYears.has(y)){
+    if(activeYears.size > 1) activeYears.delete(y); // keep at least one year selected
+  } else {
+    activeYears.add(y);
+  }
+  renderChips();
+  redrawTrendCharts();
+});
+document.getElementById('resetChips').addEventListener('click', ()=>{
+  activeYears = new Set(ALL_YEARS);
+  renderChips();
+  redrawTrendCharts();
+});
+
+function filtered(){ return DATA.filter(d=>activeYears.has(d.year)); }
+
+function gridOpt(extra={}){
+  return Object.assign({
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales:{
+      x:{ grid:{color:'#1D2830'}, ticks:{color:'#8D98A0', font:{size:10}} },
+      y:{ grid:{color:'#1D2830'}, ticks:{color:'#8D98A0', font:{size:10}} }
+    }
+  }, extra);
+}
+
+new Chart(document.getElementById('flareChart'), {
+  type:'line',
+  data:{ labels:ALL_YEARS, datasets:[{
+    data:DATA.map(d=>toM(d.revenue)), borderColor:CRISIS, backgroundColor:'rgba(193,80,46,0.12)',
+    fill:true, tension:.3,
+    pointRadius: ALL_YEARS.map((_,i)=> i===ALL_YEARS.length-1 ? 4 : 0),
+    pointBackgroundColor:CRISIS, borderWidth:2
+  }]},
+  options:{ responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}, tooltip:{enabled:false}},
+    scales:{ x:{display:false}, y:{display:false} } }
+});
+
+let revExpChart, marginChart, mixChart, progChart, cashChart, monthsChart;
+
+function redrawTrendCharts(){
+  const rows = filtered();
+  const labels = rows.map(d=>d.year);
+
+  revExpChart.data.labels = labels;
+  revExpChart.data.datasets[0].data = rows.map(d=>toM(d.revenue));
+  revExpChart.data.datasets[1].data = rows.map(d=>toM(d.expense));
+  revExpChart.update();
+
+  marginChart.data.labels = labels;
+  marginChart.data.datasets[0].data = rows.map(d=>+d.margin.toFixed(1));
+  marginChart.data.datasets[0].backgroundColor = rows.map(d=> d.margin<0 ? CRISIS : TEAL);
+  marginChart.update();
+
+  mixChart.data.labels = labels;
+  mixChart.data.datasets[0].data = rows.map(d=>toM(d.grants));
+  mixChart.data.datasets[1].data = rows.map(d=>toM(d.contrib));
+  mixChart.data.datasets[2].data = rows.map(d=>toM(d.otherRev));
+  mixChart.update();
+
+  progChart.data.labels = labels;
+  progChart.data.datasets[0].data = rows.map(d=>+d.progPct.toFixed(1));
+  progChart.data.datasets[1].data = rows.map(d=>+d.suppPct.toFixed(1));
+  progChart.update();
+
+  cashChart.data.labels = labels;
+  cashChart.data.datasets[0].data = rows.map(d=>toM(d.cash));
+  cashChart.data.datasets[1].data = rows.map(d=>toM(d.netAssets));
+  cashChart.update();
+
+  monthsChart.data.labels = labels;
+  monthsChart.data.datasets[0].data = rows.map(d=>+d.monthsCash.toFixed(1));
+  monthsChart.update();
+}
+
+function initCharts(){
+  const rows = filtered();
+  const labels = rows.map(d=>d.year);
+
+  revExpChart = new Chart(document.getElementById('revExpChart'), {
+    type:'bar',
+    data:{ labels, datasets:[
+      {label:'Revenue', data:rows.map(d=>toM(d.revenue)), backgroundColor:TEAL, borderRadius:2, maxBarThickness:36},
+      {label:'Expense', data:rows.map(d=>toM(d.expense)), backgroundColor:GREY, borderRadius:2, maxBarThickness:36},
+    ]},
+    options:gridOpt({ plugins:{ legend:{display:true, position:'top', labels:{boxWidth:8, font:{size:10}}} } })
+  });
+
+  marginChart = new Chart(document.getElementById('marginChart'), {
+    type:'bar',
+    data:{ labels, datasets:[{
+      data: rows.map(d=>+d.margin.toFixed(1)),
+      backgroundColor: rows.map(d=> d.margin<0 ? CRISIS : TEAL),
+      borderRadius:2, maxBarThickness:44
+    }]},
+    options:gridOpt({ plugins:{ tooltip:{callbacks:{label:c=>c.raw+'%'}} } })
+  });
+
+  mixChart = new Chart(document.getElementById('mixChart'), {
+    type:'bar',
+    data:{ labels, datasets:[
+      {label:'Grants & contracts', data:rows.map(d=>toM(d.grants)), backgroundColor:TEAL, stack:'s', borderRadius:2, maxBarThickness:36},
+      {label:'Contributions', data:rows.map(d=>toM(d.contrib)), backgroundColor:AMBER, stack:'s', maxBarThickness:36},
+      {label:'Other', data:rows.map(d=>toM(d.otherRev)), backgroundColor:GREY, stack:'s', maxBarThickness:36},
+    ]},
+    options:gridOpt({ scales:{ x:{stacked:true, grid:{display:false}, ticks:{color:'#8D98A0',font:{size:10}}}, y:{stacked:true, grid:{color:'#1D2830'}, ticks:{color:'#8D98A0',font:{size:10}}} } })
+  });
+
+  progChart = new Chart(document.getElementById('progChart'), {
+    type:'bar',
+    data:{ labels, datasets:[
+      {label:'Program services', data:rows.map(d=>+d.progPct.toFixed(1)), backgroundColor:TEAL, stack:'s', maxBarThickness:36},
+      {label:'Management & fundraising', data:rows.map(d=>+d.suppPct.toFixed(1)), backgroundColor:GREY, stack:'s', borderRadius:2, maxBarThickness:36},
+    ]},
+    options:gridOpt({ indexAxis:'y',
+      plugins:{ legend:{display:true, position:'top', labels:{boxWidth:8, font:{size:10}}}, tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.raw+'%'}} },
+      scales:{ x:{stacked:true, max:100, grid:{color:'#1D2830'}, ticks:{color:'#8D98A0',font:{size:10}}}, y:{stacked:true, grid:{display:false}, ticks:{color:'#8D98A0',font:{size:10}}} } })
+  });
+
+  cashChart = new Chart(document.getElementById('cashChart'), {
+    type:'line',
+    data:{ labels, datasets:[
+      {label:'Cash & equivalents', data:rows.map(d=>toM(d.cash)), borderColor:AMBER, backgroundColor:'rgba(228,162,58,0.1)', fill:true, tension:.3, pointBackgroundColor:AMBER},
+      {label:'Total net assets', data:rows.map(d=>toM(d.netAssets)), borderColor:TEAL, backgroundColor:'transparent', tension:.3, pointBackgroundColor:TEAL, borderDash:[4,3]},
+    ]},
+    options:gridOpt({ plugins:{ legend:{display:true, position:'top', labels:{boxWidth:8, font:{size:10}}} } })
+  });
+
+  monthsChart = new Chart(document.getElementById('monthsChart'), {
+    type:'bar',
+    data:{ labels, datasets:[{
+      data: rows.map(d=>+d.monthsCash.toFixed(1)), backgroundColor: TEAL, borderRadius:2, maxBarThickness:44
+    }]},
+    options:gridOpt({ plugins:{ tooltip:{callbacks:{label:c=>c.raw+' months'}} } })
+  });
+}
+initCharts();
+
+// ---------------- Compare ledger ----------------
+const selA = document.getElementById('yearA');
+const selB = document.getElementById('yearB');
+ALL_YEARS.forEach(y=>{
+  selA.innerHTML += `<option value="${y}">${y}</option>`;
+  selB.innerHTML += `<option value="${y}">${y}</option>`;
+});
+selA.value = ALL_YEARS[0];
+selB.value = ALL_YEARS[ALL_YEARS.length-1];
+
+const METRICS = [
+  {key:'revenue',    label:'Total Operating Revenue', fmt:v=>'$'+toM(v).toLocaleString()+'M', higherIsBetter:true},
+  {key:'expense',    label:'Total Operating Expense', fmt:v=>'$'+toM(v).toLocaleString()+'M', higherIsBetter:false},
+  {key:'margin',     label:'Operating Margin', fmt:v=>v.toFixed(1)+'%', higherIsBetter:true, isPct:true},
+  {key:'progPct',    label:'Program Services Ratio', fmt:v=>v.toFixed(1)+'%', higherIsBetter:true, isPct:true},
+  {key:'cash',       label:'Cash & Equivalents', fmt:v=>'$'+toM(v).toLocaleString()+'M', higherIsBetter:true},
+  {key:'netAssets',  label:'Total Net Assets', fmt:v=>'$'+toM(v).toLocaleString()+'M', higherIsBetter:true},
+];
+
+function renderLedger(){
+  const a = DATA.find(d=>d.year===selA.value);
+  const b = DATA.find(d=>d.year===selB.value);
+  const ledger = document.getElementById('ledger');
+
+  let html = `<div class="ledger-row head">
+    <div class="ledger-metric">Metric</div>
+    <div class="ledger-val a">${a.year}</div>
+    <div class="ledger-val b">${b.year}</div>
+    <div class="ledger-delta">Δ (${b.year} vs ${a.year})</div>
+  </div>`;
+
+  METRICS.forEach(m=>{
+    const va = a[m.key], vb = b[m.key];
+    let deltaStr, cls;
+    if(m.isPct){
+      const d = vb - va;
+      deltaStr = (d>=0?'+':'') + d.toFixed(1) + ' pts';
+      cls = d===0 ? 'flat' : (m.higherIsBetter ? (d>0?'up':'down') : (d<0?'up':'down'));
+    } else {
+      const d = vb - va;
+      const pct = va !== 0 ? (d/va*100) : 0;
+      deltaStr = (d>=0?'+':'') + '$'+toM(Math.abs(d)).toLocaleString()+'M (' + (pct>=0?'+':'') + pct.toFixed(1) + '%)';
+      cls = d===0 ? 'flat' : (m.higherIsBetter ? (d>0?'up':'down') : (d<0?'up':'down'));
+    }
+    html += `<div class="ledger-row">
+      <div class="ledger-metric">${m.label}</div>
+      <div class="ledger-val a">${m.fmt(va)}</div>
+      <div class="ledger-val b">${m.fmt(vb)}</div>
+      <div class="ledger-delta ${cls}">${deltaStr}</div>
+    </div>`;
+  });
+
+  ledger.innerHTML = html;
+}
+selA.addEventListener('change', renderLedger);
+selB.addEventListener('change', renderLedger);
+renderLedger();
+</script>
+</body>
+</html>
